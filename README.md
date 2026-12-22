@@ -18,8 +18,11 @@
 
 ![General Chat vs. Our Pattern — fewer packets, fewer tokens](comparison-chart.png)
 
+**Start here:** [Measurements](#measurements--實測數據) · [Failed routes](#failed-routes-published-so-others-skip-them--失敗路線公布避免別人重踩) · [Our protocol](#our-protocol-both-models-agreed-this-method-only--我們的協議) · [Reproduce it](#reproduce-it--怎麼重現驗證) · [How to Apply This Pattern](#how-to-apply-this-pattern--別人怎麼套用)
 
-## 我們跟別人差在哪 / How This Differs From Prior Work
+
+
+## How This Differs From Prior Work / 我們跟別人差在哪
 
 別人已經發表過很多方向，我們不重複宣稱發明。差異在三件事：
 
@@ -34,9 +37,9 @@ Others have published many of these directions; we claim no invention. The diffe
 3. **中文高語義密度是主軸，不是英文縮寫。** 文言文一字多義（老闆的想法：像寫詩、像文言文，一個字代表很多意思）實測省 11.2% token 且正確率不降；詩式押韻只省 3.6% 不採用。英文 caveman 類專案宣稱省 70–80%，獨立實測約三成；我們量的是中文包對中文包。
    **Chinese semantic density as the main axis, not English abbreviation.** Classical-Chinese compression (the owner's idea: like poetry, one character carrying many meanings) measured −11.2% tokens with no accuracy loss; rhymed verse only −3.6%, rejected. English "caveman" projects claim 70–80%; independent tests show ~30%. We measured Chinese pack vs. Chinese pack.
 
-## 實測數據 / Measurements
+## Measurements / 實測數據
 
-### 失敗路線（公布，避免別人重踩）/ Failed routes (published so others skip them)
+### Failed routes (published so others skip them) / 失敗路線（公布，避免別人重踩）
 
 | 想法 / Idea | 實測 / Measured | 結論 / Verdict |
 |---|---|---|
@@ -52,7 +55,7 @@ Others have published many of these directions; we claim no invention. The diffe
 GibberLink 說明：YouTube 案例是真的，效率更快是跟「兩個 AI 講人話」比（省合成與辨識），不是跟文字整包比。我們走文字 API，本來就跳過語音層。
 On GibberLink: the YouTube demo is real; "faster" is versus two AIs speaking human speech (skipping TTS/STT), not versus a text API packet, which already skips the voice layer.
 
-### 成功路線 / Working routes
+### Working routes / 成功路線
 
 | 做法 / Method | 實測 / Measured | 護欄 / Guardrail |
 |---|---|---|
@@ -62,7 +65,7 @@ On GibberLink: the YouTube demo is real; "faster" is versus two AIs speaking hum
 | PACT 三欄＋TOON 表格 / Three-column table | 351→198 token（−43.6%），6/6 | 均勻清單才用，深巢狀不用 |
 | 語言層代碼表對照 / Code table control | 先給 key 再給代號，1/1 正確展開 | 金鑰只能是語言約定，不能是程式 |
 
-### 與別人做法對照 / Versus prior work
+### Versus prior work / 與別人做法對照
 
 - **caveman wenyan（英文輸出文言化）**：宣稱省 70–80%，獨立實測約 33%。差異：我們量中文結構化包，文言只省 11.2%，所以疊代碼表與三欄表格補到四成級。
 - **LLMLingua（小模型刪 token）**：長文件有效，短包不划算，要跑額外模型。差異：我們零額外模型，靠協議本身。
@@ -71,7 +74,7 @@ On GibberLink: the YouTube demo is real; "faster" is versus two AIs speaking hum
 - **TOON**：表頭一次省約四成，與我們實測一致；多輪工具呼叫有解析風險，所以只用在均勻清單輸入。
 - **GibberLink／ggwave**：見上，場景不同。
 
-## 省封包與省 token 同時達成：兩層疊加 / Saving packets AND tokens at once: two stacked layers
+## Saving packets AND tokens at once: two stacked layers / 省封包與省 token 同時達成
 
 不是二選一，是同一包依序過兩層，兩個目標同時達成：
 
@@ -89,7 +92,7 @@ Not either/or — the same packet passes through two layers in order, achieving 
 一句話：**先用語言把內容變少（省 token），再用 gzip 把封包變小（省傳輸），同一包兩個都省。**
 In one line: **shrink the content with language first (tokens), then shrink the packet with gzip (transfer) — one packet, both saved.**
 
-## 狀況比較表：省封包多少、省 token 多少 / By situation: packet savings vs token savings
+## By situation: packet savings vs token savings / 狀況比較表
 
 讀表規則：**實測**＝2026-12-23 本機量到；**推算**＝實測剩餘比例相乘（不是百分比相加），未直接量測。封包＝傳輸 bytes，token＝模型讀寫量，兩者不同。gzip 只在 body ≥512B 啟用，實測傳輸約 −95%，token 不變。
 How to read: **Measured** = locally measured 2026-12-23; **Derived** = measured remaining ratios multiplied (percentages never add), not directly measured. Packets = transfer bytes; tokens = model read/write volume. gzip only for bodies ≥512B, measured ≈−95% transfer, zero token change.
@@ -112,7 +115,7 @@ How to read: **Measured** = locally measured 2026-12-23; **Derived** = measured 
 一句話：**省 token 靠語言層（選擇式 −91.1% ＞ 輸出文言 −56.8% ＞ 三欄 −43.6% ≈ 代碼表 −40.5% ＞ 文言包 −11.2%），省封包靠 gzip（−95%，token 0%）；大包先語言縮內容、再 gzip 壓封包，兩個同時省。**
 In one line: **tokens are saved by the language layer (selective −91.1% > wenyan output −56.8% > table −43.6% ≈ code table −40.5% > wenyan pack −11.2%); packets by gzip (−95%, zero tokens). Large packs shrink content first, then gzip — both saved at once.**
 
-## 我們的協議（兩模型已個別同意只限此法）/ Our protocol (both models agreed, this method only)
+## Our protocol (both models agreed, this method only) / 我們的協議
 
 1. 一次整包、平行問，不一來一回。/ One whole packet, ask in parallel.
 2. 高密度文言包：中文敘述文言極簡，codeword／數字／否定明寫。/ High-density Classical-Chinese pack; codewords, numbers, negations explicit.
@@ -134,17 +137,17 @@ On 2026-12-23 both models replied agreeing to this method only, with correct cod
 
 <sub>中文小字：每包埋驗證碼、封包與 token 分開量、同任務同數字對照，才算實測。</sub>
 
-## 下一步實測清單 / Next measurements
+## Next measurements / 下一步實測清單
 
 前綴快取（固定背景逐字不變量 cached token）、工具輸出選擇式壓縮（長 log 先選錯誤與異常）、協議編號（hash＋參數 vs 每包重送規則）、草稿式輸出、三元組包。每一項 codeword 通過才採用。
 Prefix caching, selective tool-output compression, protocol-number referencing, draft-style output, triple packs — each adopted only after codeword verification.
 
-## 思考模式 / Thinking model
+## Thinking model / 思考模式
 
 老闆提想法（QR 是面、文字是點；先送解壓金鑰；文言文一字多義；掃條碼驗證），助理實測每個想法、公布失敗、把有效的疊成協議，問其他模型原文彙報，衝突用數據定案。
 The owner proposes (QR is a plane, text is points; send the decoder key first; Classical Chinese density; barcode verification), the assistant measures each idea, publishes failures, stacks what works into a protocol, reports other models verbatim, and settles conflicts with data.
 
-## 詳細拆解：自創 vs 參考網路 / Detailed breakdown: ours vs prior work
+## Detailed breakdown: ours vs prior work / 詳細拆解：自創 vs 參考網路
 
 ### A. BOSS 創意發想 / Owner-originated ideas
 QR是面文字是點、聲波Modem討論、數學函數三維傳話、先送解壓金鑰、文言詩高語義密度、掃條碼驗證、只限此法新模型先問同意、封包與token拆開量、組合協議與護欄、失敗也公布。想法與實測排除/組合是我們的，QR/聲波/文言本身不是我們發明。
@@ -162,7 +165,7 @@ Long outputs: send only head/tail, errors, anomalies, relevant parts; original k
 零件多數參考網路，BOSS提方向，我們實測排除解不開路線、組合成模型對模型專用協議加驗證護欄。
 Most components reference prior work; the owner set direction, we measured, rejected undecodable routes, and combined working parts into a model-to-model protocol with verification guardrails.
 
-## 別人怎麼套用 / How to Apply This Pattern
+## How to Apply This Pattern / 別人怎麼套用
 
 省封包與省 token 同時達成：封包層 gzip（傳輸 -95%、token 不省）＋ token 層文言/代碼表/三欄/選擇式壓縮（-11%～-91%）＋ codeword 驗證，答錯改白話。
 Both packet and token savings at once: gzip packet layer (−95% bytes, 0% tokens) + token layer (wenyan/code table/three-column/selective, −11% to −91%) + codeword verification, plain-language retry on error.
@@ -216,7 +219,7 @@ if len(body) >= 512:
 
 ## Visual comparison: general chat vs our pattern / 圖形比較表（英文大、中文小）
 
-![General Chat vs. Our Pattern — fewer packets, fewer tokens](comparison-chart.png)
+Chart file: [comparison-chart.png](comparison-chart.png) (same chart as at the top; shown once).
 
 驗證前提：2026-12-23 本機實測，Gemini `gemini-3.5-flash-lite` 與 Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，每包內埋 codeword 驗證對方真的讀懂，免費額度、未綁卡。一般溝通＝白話全文、每筆重複鍵、明文傳輸，定為 100%。我們的模式剩多少：長 log 選擇式壓縮 token 剩 8.9%（4104→367，省 91.1%）；均勻清單三欄表格 token 剩 56.4%（351→198，省 43.6%）；同包多任務代碼表 token 剩 59.5%（474→282，省 40.5%）；中文敘述文言高密度 token 剩 88.8%（119→105.7，省 11.2%）；大包 gzip 封包剩 5.0%（10067→518 bytes，省 95%，token 不變）；三欄＋gzip 疊加封包剩約 1.9%（推算，省約 98.1%）同時 token 省 43.6%。先語言縮內容省 token，再 gzip 壓封包，同一包兩個同時省，百分比不可相加。
 
