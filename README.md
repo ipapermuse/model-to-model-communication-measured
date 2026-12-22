@@ -82,3 +82,21 @@ Prefix caching, selective tool-output compression, protocol-number referencing, 
 
 老闆提想法（QR 是面、文字是點；先送解壓金鑰；文言文一字多義；掃條碼驗證），助理實測每個想法、公布失敗、把有效的疊成協議，問其他模型原文彙報，衝突用數據定案。
 The owner proposes (QR is a plane, text is points; send the decoder key first; Classical Chinese density; barcode verification), the assistant measures each idea, publishes failures, stacks what works into a protocol, reports other models verbatim, and settles conflicts with data.
+
+## 詳細拆解：自創 vs 參考網路 / Detailed breakdown: ours vs prior work
+
+### A. BOSS 創意發想 / Owner-originated ideas
+QR是面文字是點、聲波Modem討論、數學函數三維傳話、先送解壓金鑰、文言詩高語義密度、掃條碼驗證、只限此法新模型先問同意、封包與token拆開量、組合協議與護欄、失敗也公布。想法與實測排除/組合是我們的，QR/聲波/文言本身不是我們發明。
+Owner ideas: QR as plane vs text as points, sound/modem discussion, math-function/3D transfer, decoder-key-first, Classical-Chinese density, barcode verification, this-method-only with consent for new models, separating packet vs token savings, the combined protocol with guardrails, publishing failures. Ideas plus measured rejection/combination are ours; QR, sound, and wenyan themselves are not our invention.
+
+### B. 參考網路零件 / Prior-work components referenced
+caveman wenyan（文言分級）、headroom/squeez（選擇式壓縮）、token-diet（電報分級）、PACT三欄、TOON表頭一次、Agora協議協商、LLMLingua、LatentMAS/Interlat、GibberLink/ggwave、KG-LLM三元組。引用實測，不宣稱首創。
+caveman, headroom/squeez, token-diet, PACT, TOON, Agora, LLMLingua, LatentMAS/Interlat, GibberLink/ggwave, KG-LLM triples — referenced and measured, not claimed as our invention.
+
+### C. 選擇式壓縮 / Selective compression
+長資料只挑首尾、錯誤、異常、相關段落送模型，原文留本地，錯誤數字永不省略；實測省91.1%。
+Long outputs: send only head/tail, errors, anomalies, relevant parts; original kept locally; errors/numbers never omitted; measured −91.1%.
+
+### D. 一句話 / In one line
+零件多數參考網路，BOSS提方向，我們實測排除解不開路線、組合成模型對模型專用協議加驗證護欄。
+Most components reference prior work; the owner set direction, we measured, rejected undecodable routes, and combined working parts into a model-to-model protocol with verification guardrails.
