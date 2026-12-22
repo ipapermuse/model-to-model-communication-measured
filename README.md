@@ -5,11 +5,6 @@
 **iPaper®** · 台灣台中 / Taichung, Taiwan · https://ipapershop.com.tw
 2026-12-23 · Muse 助理實測記錄 / Muse assistant field measurements
 
-關鍵字 / Keywords: model-to-model communication, LLM agent communication, token saving, semantic density, Classical Chinese wenyan, code table, PACT, TOON, gzip Content-Encoding, codeword verification, QR code LLM, GibberLink, ggwave, base64, latent communication, 語言模型溝通, 省 token, 高語義密度, 文言文, 代碼表, 封包效率, 台灣台中 iPaper
-
-> 本文件只公開做法與量測數據，不含帳號、電話、憑證或私人資料。所有數字都是 2026-12-23 本機實測，模型為 Gemini `gemini-3.5-flash-lite` 與 Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，免費額度、未綁卡。
-> Method and measurements only — no accounts, phone numbers, credentials, or private data. All numbers measured locally on 2026-12-23 with Gemini `gemini-3.5-flash-lite` and Cloudflare Workers AI, free tiers, no payment method.
-
 ## TL;DR
 
 **Two layers, measured separately.** Language-layer compression saves tokens (selective compression −91.1%, three-column table −43.6%, code table −40.5%, Classical-Chinese density −11.2%); transport-layer `Content-Encoding: gzip` saves packet bytes (−95% transfer, **zero token saving**). Stack them in that order — shrink content first, then gzip the packet — and one packet saves both. Every idea, including the failures (QR images, gzip+Base64 as text, decoder-key-first, sound), was verified with an embedded codeword before adoption.
@@ -18,7 +13,33 @@
 
 ![General Chat vs. Our Pattern — fewer packets, fewer tokens](comparison-chart.png)
 
+### At a glance / 一眼看懂
+
+| Layer / 層 | Method / 做法 | Measured saving / 實測省下 | Saves what / 省什麼 |
+|---|---|---:|---|
+| Language / 語言層 | Selective compression / 選擇式壓縮 | **−91.1%** | tokens |
+| Language / 語言層 | Three-column table / 三欄表格 | **−43.6%** | tokens |
+| Language / 語言層 | Code table / 代碼表 | **−40.5%** | tokens |
+| Language / 語言層 | Classical-Chinese density / 文言高密度 | **−11.2%** | tokens |
+| Transport / 傳輸層 | `Content-Encoding: gzip` | **−95%** bytes, **0%** tokens | packet only / 只省封包 |
+
+<sub>Percentages act on different quantities and must not be added. Stacked packet figures later in this document marked “derived / 推算” are remaining ratios multiplied, not directly measured. / 百分比作用在不同量上，不可相加；後文標「推算 / derived」是剩餘比例相乘，未直接量測。</sub>
+
+```mermaid
+flowchart LR
+    A["Long content<br/>長內容"] --> B["Layer 1: shrink meaning<br/>語言層縮內容<br/>saves TOKENS 省 token"]
+    B --> C["Layer 2: gzip packet<br/>傳輸層壓封包<br/>saves BYTES 省封包, 0% tokens"]
+    C --> D["Model reads smaller text<br/>模型讀縮小後文字"]
+```
+
+
 **Start here:** [Measurements](#measurements--實測數據) · [Failed routes](#failed-routes-published-so-others-skip-them--失敗路線公布避免別人重踩) · [Our protocol](#our-protocol-both-models-agreed-this-method-only--我們的協議) · [Reproduce it](#reproduce-it--怎麼重現驗證) · [How to Apply This Pattern](#how-to-apply-this-pattern--別人怎麼套用)
+
+<sub>關鍵字 / Keywords: model-to-model communication, LLM agent communication, token saving, semantic density, Classical Chinese wenyan, code table, PACT, TOON, gzip Content-Encoding, codeword verification, QR code LLM, GibberLink, ggwave, base64, latent communication, 語言模型溝通, 省 token, 高語義密度, 文言文, 代碼表, 封包效率, 台灣台中 iPaper</sub>
+
+> 本文件只公開做法與量測數據，不含帳號、電話、憑證或私人資料。所有數字都是 2026-12-23 本機實測，模型為 Gemini `gemini-3.5-flash-lite` 與 Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，免費額度、未綁卡。
+> Method and measurements only — no accounts, phone numbers, credentials, or private data. All numbers measured locally on 2026-12-23 with Gemini `gemini-3.5-flash-lite` and Cloudflare Workers AI, free tiers, no payment method.
+
 
 
 
