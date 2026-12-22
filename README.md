@@ -141,3 +141,55 @@ Long outputs: send only head/tail, errors, anomalies, relevant parts; original k
 ### D. 一句話 / In one line
 零件多數參考網路，BOSS提方向，我們實測排除解不開路線、組合成模型對模型專用協議加驗證護欄。
 Most components reference prior work; the owner set direction, we measured, rejected undecodable routes, and combined working parts into a model-to-model protocol with verification guardrails.
+
+## 別人怎麼套用 / How to Apply This Pattern
+
+省封包與省 token 同時達成：封包層 gzip（傳輸 -95%、token 不省）＋ token 層文言/代碼表/三欄/選擇式壓縮（-11%～-91%）＋ codeword 驗證，答錯改白話。
+Both packet and token savings at once: gzip packet layer (−95% bytes, 0% tokens) + token layer (wenyan/code table/three-column/selective, −11% to −91%) + codeword verification, plain-language retry on error.
+
+### 步驟 / Steps
+1. 分兩層量 sent_bytes 與 token / Measure bytes and tokens separately.
+2. body ≥512B 加 `Content-Encoding: gzip`，小包明文，被拒明文重送 / gzip large bodies, plain fallback.
+3. 一次整包平行問，不一來一回 / One packet, parallel asks.
+4. 文言高密度，codeword/數字/否定明寫 / Wenyan density, explicit codewords/numbers/negations.
+5. 代碼表同包多任務才用，寫明共N行勿省略，單任務禁用 / Code table only for multi-task packs.
+6. 三欄表格均勻清單才用，深巢狀不用 / Three-column table only for uniform lists.
+7. 長 log 選擇式壓縮，錯誤數字永不省略，原文留本地 / Selective compression for long outputs.
+8. codeword 驗證，答錯改白話 / Verify codeword, retry plain on error.
+9. 新模型先問只限此法同意，驗證通過才接入 / Ask new models first, verify before joining.
+10. 輸出分級：給人白話，模型對模型文言 / Output grading by audience.
+
+### 比較表 / When to use what
+| 狀況 / Situation | 招 / Method | 實測 / Measured | 不用 / Avoid when |
+|---|---|---|---|
+| 大包傳輸 / Large body | gzip | 封包-95% token0% | <512B |
+| 中文敘述 / Chinese pack | 文言 wenyan | token-11.2% | 長推理先白話 |
+| 多任務重複規則 / Repeated rules | 代碼表 code table | token-40.5% | 單任務 |
+| 均勻清單 / Uniform list | PACT+TOON | token-43.6% | 深巢狀 |
+| 長log / Long log | 選擇式 selective | token-91.1% | 短包 |
+| 模型輸出 / Model output | 文言分級 | output-56.8% | <50 token |
+| 疊加 / Stacked | gzip+token層 | 封包-95%且token約-40% | 未量測不宣稱 |
+
+### 範例 / Example
+改後 / After:
+```
+表 A1=查售價勿寫內文 A2=查圖序icon首QR末 A3=查欄位勿空
+tasks[3]{code,action,state,result,num}:
+CW-A1,審A1A2A3,待查,?,300
+CW-A2,審A1A2A3,待查,?,200
+CW-A3,審A1A2A3,待查,?,100
+共3行勿省略 code/num原樣 回CW-A1|結論|300格式
+```
+封包層 gzip 整包送出，回來驗 code/num/行數。
+Send the whole packet gzipped; verify code/num/line count on return.
+
+```python
+import gzip, json
+body = json.dumps(payload, ensure_ascii=False).encode()
+headers = {"Content-Type": "application/json"}
+if len(body) >= 512:
+    body, headers["Content-Encoding"] = gzip.compress(body), "gzip"
+# record sent_bytes and usage tokens separately; plain retry on 400/415/501
+```
+
+檢查清單 / Checklist: 兩層分量、數字原樣、共N行、單任務不用代碼表、深巢狀不用表格、短包不壓、答錯改白話、新模型先問同意、禁用QR圖/gzip+Base64文字/先送金鑰/聲波長文。
