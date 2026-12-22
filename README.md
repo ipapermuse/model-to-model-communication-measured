@@ -60,6 +60,24 @@ On GibberLink: the YouTube demo is real; "faster" is versus two AIs speaking hum
 - **TOON**：表頭一次省約四成，與我們實測一致；多輪工具呼叫有解析風險，所以只用在均勻清單輸入。
 - **GibberLink／ggwave**：見上，場景不同。
 
+## 省封包與省 token 同時達成：兩層疊加 / Saving packets AND tokens at once: two stacked layers
+
+不是二選一，是同一包依序過兩層，兩個目標同時達成：
+
+Not either/or — the same packet passes through two layers in order, achieving both goals at once:
+
+1. **第一層先減模型要讀的內容，這層省 token。** 長資料先選擇式壓縮，只送首尾、錯誤、異常、相關段落（實測 120 行 log 4104→367 token，省 91.1%）；敘述改文言高密度（省 11.2%）；重複規則用代碼表（同包多任務省 40.5%）；均勻清單用 PACT 三欄＋TOON 表頭一次（省 43.6%）；一次整包平行問，減少往返。內容變少，原始 bytes 也跟著變小。
+   **Layer 1 shrinks what the model must read — this saves tokens.** Selective compression first (measured 4104→367 tokens, −91.1% on a 120-line log), then Classical-Chinese density (−11.2%), code tables for repeated rules (−40.5%), three-column tables for uniform lists (−43.6%), one whole packet asked in parallel. Less content also means fewer raw bytes.
+
+2. **第二層再減網路要傳的封包，這層省傳輸。** 把第一層已縮小的 JSON 整包用 `Content-Encoding: gzip` 送出（實測 10067→518 bytes，傳輸省 95%）。伺服器解壓後，模型讀到的仍是第一層縮小後的文字，所以 token 維持第一層省下的水準——gzip 不再多省 token，也不會把 token 加回來。
+   **Layer 2 shrinks what the network must carry — this saves transfer.** The already-shrunk JSON is sent with `Content-Encoding: gzip` (measured 10067→518 bytes, −95% transfer). After server-side decompression the model reads the Layer-1 text, so token savings from Layer 1 stay — gzip adds no token saving and takes none away.
+
+3. **順序不可顛倒，百分比不可相加。** 先 gzip 再談文言、代碼表沒有用：把 gzip+Base64 當文字送給模型，實測解碼 0/4，模型不執行解壓程式。兩層百分比作用在不同的量上（token 數 vs 傳輸 bytes），是先後疊加，不是相加成一個數字。護欄：小包 <512B 不 gzip、明文備援、codeword／數字／否定明寫、共 N 行勿省略、答錯改白話重問。
+   **Order matters; percentages do not add.** gzip-first then density tricks fails: gzip+Base64 as text measured 0/4 decodable, models do not run decompressors. The two percentages act on different quantities (token count vs transfer bytes) and stack sequentially. Guardrails: no gzip under 512B, plain-text fallback, codewords/numbers/negations explicit, state the expected line count, plain-language retry on wrong answers.
+
+一句話：**先用語言把內容變少（省 token），再用 gzip 把封包變小（省傳輸），同一包兩個都省。**
+In one line: **shrink the content with language first (tokens), then shrink the packet with gzip (transfer) — one packet, both saved.**
+
 ## 我們的協議（兩模型已個別同意只限此法）/ Our protocol (both models agreed, this method only)
 
 1. 一次整包、平行問，不一來一回。/ One whole packet, ask in parallel.
