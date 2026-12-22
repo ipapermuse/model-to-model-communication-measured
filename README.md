@@ -78,6 +78,29 @@ Not either/or — the same packet passes through two layers in order, achieving 
 一句話：**先用語言把內容變少（省 token），再用 gzip 把封包變小（省傳輸），同一包兩個都省。**
 In one line: **shrink the content with language first (tokens), then shrink the packet with gzip (transfer) — one packet, both saved.**
 
+## 狀況比較表：省封包多少、省 token 多少 / By situation: packet savings vs token savings
+
+讀表規則：**實測**＝2026-12-23 本機量到；**推算**＝實測剩餘比例相乘（不是百分比相加），未直接量測。封包＝傳輸 bytes，token＝模型讀寫量，兩者不同。gzip 只在 body ≥512B 啟用，實測傳輸約 −95%，token 不變。
+How to read: **Measured** = locally measured 2026-12-23; **Derived** = measured remaining ratios multiplied (percentages never add), not directly measured. Packets = transfer bytes; tokens = model read/write volume. gzip only for bodies ≥512B, measured ≈−95% transfer, zero token change.
+
+| 狀況 / Situation | 用法 / Method | 省封包 / Packet | 省 token / Token | 同時？/ Both? |
+|---|---|---|---|---|
+| 短問句單任務 <512B / Short single task | 白話極簡，不用代碼表不 gzip / Plain, no code table, no gzip | 約 0% | 約 0% | 不需要 / Not needed（單任務代碼表反貴 +75.5% 實測） |
+| 中文敘述包 / Chinese narrative pack | 文言高密度 / Classical-Chinese density | 字元 −20.0% 實測，bytes 未量 | **−11.2%** 實測 6/6 | 是 / Yes |
+| 同包多任務重複規則 / Many tasks, repeated rules | 代碼表 / Code table | 字元 −43.2% 實測，bytes 未量 | **−40.5%** 實測 12/12 | 是 / Yes |
+| 均勻清單對照 / Uniform record list | PACT 三欄＋TOON / Three-column table | 字元 −61.0% 實測，bytes 未量 | **−43.6%** 實測 6/6 | 是 / Yes |
+| 長 log／工具輸出 / Long log, tool output | 選擇式壓縮 / Selective compression | bytes 未量，內容大幅變少 | **−91.1%** 實測，錯誤碼 2/2 | 是 / Yes |
+| 大包 JSON ≥512B 只傳輸層 / Large JSON, transport only | `Content-Encoding: gzip` | **−95%** 實測 10067→518 bytes | **0%** 實測 3041 不變 | 只省封包 / Packet only |
+| 模型中間結果輸出 / Intermediate model output | 文言輸出分級 / Wenyan output tier | 回傳變少，bytes 未量 | output **−56.8%** 實測 | 是（回程）/ Yes, return leg |
+| 大包＋文言疊加 / Large pack + wenyan | 先縮內容再 gzip / Shrink, then gzip | 推算約 −96.0% | **−11.2%** | **是，兩層同時 / Yes, both layers** |
+| 大包＋代碼表疊加 / Large pack + code table | 先縮內容再 gzip | 推算約 −97.2% | **−40.5%** | **是，兩層同時 / Yes, both layers** |
+| 大清單＋三欄疊加 / Large list + table | 先縮內容再 gzip | 推算約 −98.1% | **−43.6%** | **是，兩層同時 / Yes, both layers** |
+| 長 log＋選擇式＋gzip / Long log + selective + gzip | 先選重要行再 gzip 剩餘包 | 剩餘 bytes 再乘約 5%，未量不給假數字 | **−91.1%** | **是，兩層同時 / Yes, both layers** |
+| QR／gzip+Base64 文字／先送金鑰 | 禁用 / Do not use | 看似省 | QR 更貴；解碼 0/4；金鑰 0/3、0/2 | 否 / No |
+
+一句話：**省 token 靠語言層（選擇式 −91.1% ＞ 輸出文言 −56.8% ＞ 三欄 −43.6% ≈ 代碼表 −40.5% ＞ 文言包 −11.2%），省封包靠 gzip（−95%，token 0%）；大包先語言縮內容、再 gzip 壓封包，兩個同時省。**
+In one line: **tokens are saved by the language layer (selective −91.1% > wenyan output −56.8% > table −43.6% ≈ code table −40.5% > wenyan pack −11.2%); packets by gzip (−95%, zero tokens). Large packs shrink content first, then gzip — both saved at once.**
+
 ## 我們的協議（兩模型已個別同意只限此法）/ Our protocol (both models agreed, this method only)
 
 1. 一次整包、平行問，不一來一回。/ One whole packet, ask in parallel.
