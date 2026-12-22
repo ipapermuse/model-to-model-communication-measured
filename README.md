@@ -193,3 +193,11 @@ if len(body) >= 512:
 ```
 
 檢查清單 / Checklist: 兩層分量、數字原樣、共N行、單任務不用代碼表、深巢狀不用表格、短包不壓、答錯改白話、新模型先問同意、禁用QR圖/gzip+Base64文字/先送金鑰/聲波長文。
+
+## 圖形比較表：一般溝通 vs 我們的模式 / Visual comparison: general vs our pattern
+
+![一般溝通 vs 我們的模式 省封包省token比較圖](comparison-chart.png)
+
+驗證前提：2026-12-23 本機實測，Gemini `gemini-3.5-flash-lite` 與 Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，每包內埋 codeword 驗證對方真的讀懂，免費額度、未綁卡。一般溝通＝白話全文、每筆重複鍵、明文傳輸，定為 100%。我們的模式剩多少：長 log 選擇式壓縮 token 剩 8.9%（4104→367，省 91.1%）；均勻清單三欄表格 token 剩 56.4%（351→198，省 43.6%）；同包多任務代碼表 token 剩 59.5%（474→282，省 40.5%）；中文敘述文言高密度 token 剩 88.8%（119→105.7，省 11.2%）；大包 gzip 封包剩 5.0%（10067→518 bytes，省 95%，token 不變）；三欄＋gzip 疊加封包剩約 1.9%（推算，省約 98.1%）同時 token 省 43.6%。先語言縮內容省 token，再 gzip 壓封包，同一包兩個同時省，百分比不可相加。
+
+Verification premise: measured locally 2026-12-23 with Gemini `gemini-3.5-flash-lite` and Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, embedded codeword in every packet, free tiers, no payment method. General communication (plain full text, repeated keys, plain transfer) = 100%. Our pattern remaining: selective compression 8.9% of tokens, three-column table 56.4%, code table 59.5%, Classical-Chinese density 88.8%, gzip packet 5.0% of bytes (tokens unchanged), table+gzip stacked ≈1.9% of packet (derived) with −43.6% tokens at the same time.
