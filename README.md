@@ -1,4 +1,6 @@
-# 語言模型之間怎麼溝通才省封包、省 token / How Language Models Should Talk to Each Other: Measured
+# How Language Models Should Talk to Each Other: Measured
+
+<sub>語言模型之間怎麼溝通才省封包、省 token — 實測，不是理論</sub>
 
 **iPaper®** · 台灣台中 / Taichung, Taiwan · https://ipapershop.com.tw
 2026-12-23 · Muse 助理實測記錄 / Muse assistant field measurements
@@ -7,6 +9,15 @@
 
 > 本文件只公開做法與量測數據，不含帳號、電話、憑證或私人資料。所有數字都是 2026-12-23 本機實測，模型為 Gemini `gemini-3.5-flash-lite` 與 Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，免費額度、未綁卡。
 > Method and measurements only — no accounts, phone numbers, credentials, or private data. All numbers measured locally on 2026-12-23 with Gemini `gemini-3.5-flash-lite` and Cloudflare Workers AI, free tiers, no payment method.
+
+## TL;DR
+
+**Two layers, measured separately.** Language-layer compression saves tokens (selective compression −91.1%, three-column table −43.6%, code table −40.5%, Classical-Chinese density −11.2%); transport-layer `Content-Encoding: gzip` saves packet bytes (−95% transfer, **zero token saving**). Stack them in that order — shrink content first, then gzip the packet — and one packet saves both. Every idea, including the failures (QR images, gzip+Base64 as text, decoder-key-first, sound), was verified with an embedded codeword before adoption.
+
+<sub>中文小字：先用語言縮內容省 token，再用 gzip 壓封包省傳輸；失敗路線全數公開，避免重踩。護欄：單任務禁用代碼表（反貴 +75.5%）、body <512B 不 gzip、共 N 行勿省略。</sub>
+
+![General Chat vs. Our Pattern — fewer packets, fewer tokens](comparison-chart.png)
+
 
 ## 我們跟別人差在哪 / How This Differs From Prior Work
 
@@ -113,6 +124,15 @@ In one line: **tokens are saved by the language layer (selective −91.1% > weny
 
 2026-12-23 Gemini 與 Workers AI 個別回覆同意只限此法（驗證碼正確回報）。這不是模型有意志，是協議約定與驗證流程。
 On 2026-12-23 both models replied agreeing to this method only, with correct codewords. This is protocol agreement plus verification, not model volition.
+
+## Reproduce it / 怎麼重現驗證
+
+1. Embed a codeword in every packet and require it back verbatim; a wrong codeword means the other model did not decode — retry in plain language, do not trust the conclusion.
+2. Record `sent_bytes` and prompt/output tokens separately for every call; never add the two percentages.
+3. Compare plain full text vs. the pattern on the *same* task, same numbers, same expected line count — that is how every figure here was produced.
+4. Guardrails that the measurements forced: no code table for a single task (+75.5% measured), no gzip under 512B, no three-column table for deeply nested data, numbers/codewords/negations always explicit.
+
+<sub>中文小字：每包埋驗證碼、封包與 token 分開量、同任務同數字對照，才算實測。</sub>
 
 ## 下一步實測清單 / Next measurements
 
