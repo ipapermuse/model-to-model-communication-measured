@@ -2,7 +2,6 @@
 
 <sub>語言模型之間怎麼溝通才省封包、省 token — 實測，不是理論</sub>
 
-**iPaper®** · 台灣台中 / Taichung, Taiwan · https://ipapershop.com.tw
 2026-12-23 · Muse 助理實測記錄 / Muse assistant field measurements
 
 ## TL;DR
@@ -27,15 +26,15 @@
 
 ```mermaid
 flowchart LR
-    A["Long content<br/>長內容"] --> B["Layer 1: shrink meaning<br/>語言層縮內容<br/>saves TOKENS 省 token"]
-    B --> C["Layer 2: gzip packet<br/>傳輸層壓封包<br/>saves BYTES 省封包, 0% tokens"]
-    C --> D["Model reads smaller text<br/>模型讀縮小後文字"]
+ A["Long content<br/>長內容"] --> B["Layer 1: shrink meaning<br/>語言層縮內容<br/>saves TOKENS 省 token"]
+ B --> C["Layer 2: gzip packet<br/>傳輸層壓封包<br/>saves BYTES 省封包, 0% tokens"]
+ C --> D["Model reads smaller text<br/>模型讀縮小後文字"]
 ```
 
 
 **Start here:** [Measurements](#measurements--實測數據) · [Failed routes](#failed-routes-published-so-others-skip-them--失敗路線公布避免別人重踩) · [Our protocol](#our-protocol-both-models-agreed-this-method-only--我們的協議) · [Reproduce it](#reproduce-it--怎麼重現驗證) · [How to Apply This Pattern](#how-to-apply-this-pattern--別人怎麼套用)
 
-<sub>關鍵字 / Keywords: model-to-model communication, LLM agent communication, token saving, semantic density, Classical Chinese wenyan, code table, PACT, TOON, gzip Content-Encoding, codeword verification, QR code LLM, GibberLink, ggwave, base64, latent communication, 語言模型溝通, 省 token, 高語義密度, 文言文, 代碼表, 封包效率, 台灣台中 iPaper</sub>
+<sub>關鍵字 / Keywords: model-to-model communication, LLM agent communication, token saving, semantic density, Classical Chinese wenyan, code table, PACT, TOON, gzip Content-Encoding, codeword verification, QR code LLM, GibberLink, ggwave, base64, latent communication, 語言模型溝通, 省 token, 高語義密度, 文言文, 代碼表, 封包效率, </sub>
 
 > 本文件只公開做法與量測數據，不含帳號、電話、憑證或私人資料。所有數字都是 2026-12-23 本機實測，模型為 Gemini `gemini-3.5-flash-lite` 與 Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，免費額度、未綁卡。
 > Method and measurements only — no accounts, phone numbers, credentials, or private data. All numbers measured locally on 2026-12-23 with Gemini `gemini-3.5-flash-lite` and Cloudflare Workers AI, free tiers, no payment method.
@@ -50,13 +49,13 @@ flowchart LR
 Others have published many of these directions; we claim no invention. The difference is three things:
 
 1. **每個想法都先實測再採用，失敗的也公布。** QR、聲波、數學函數、三維藏字、gzip+Base64、先送解壓金鑰——全部用內埋 codeword 驗證對方真的解開，解不開就寫解不開。多數公開專案只公布成功宣稱，我們公布失敗數據。
-   **Every idea was measured before adoption, and failures are published.** QR, sound, math functions, 3D steganography, gzip+Base64, send-the-decoder-first — all verified with an embedded codeword. Most public projects publish success claims; we publish the failures.
+ **Every idea was measured before adoption, and failures are published.** QR, sound, math functions, 3D steganography, gzip+Base64, send-the-decoder-first — all verified with an embedded codeword. Most public projects publish success claims; we publish the failures.
 
 2. **把「省封包」和「省 token」拆開量。** 很多人混為一談。實測證明 gzip 打包省傳輸 95% 但 token 一毛不省；文言高密度、代碼表、三欄表格才真省 token。兩層分開處理、疊加使用。
-   **Packet savings and token savings measured separately.** gzip saves 95% of transfer bytes and zero tokens; high-semantic-density text, code tables, and three-column tables save actual tokens. Two layers, handled separately, stacked together.
+ **Packet savings and token savings measured separately.** gzip saves 95% of transfer bytes and zero tokens; high-semantic-density text, code tables, and three-column tables save actual tokens. Two layers, handled separately, stacked together.
 
 3. **中文高語義密度是主軸，不是英文縮寫。** 文言文一字多義（老闆的想法：像寫詩、像文言文，一個字代表很多意思）實測省 11.2% token 且正確率不降；詩式押韻只省 3.6% 不採用。英文 caveman 類專案宣稱省 70–80%，獨立實測約三成；我們量的是中文包對中文包。
-   **Chinese semantic density as the main axis, not English abbreviation.** Classical-Chinese compression (the owner's idea: like poetry, one character carrying many meanings) measured −11.2% tokens with no accuracy loss; rhymed verse only −3.6%, rejected. English "caveman" projects claim 70–80%; independent tests show ~30%. We measured Chinese pack vs. Chinese pack.
+ **Chinese semantic density as the main axis, not English abbreviation.** Classical-Chinese compression (the owner's idea: like poetry, one character carrying many meanings) measured −11.2% tokens with no accuracy loss; rhymed verse only −3.6%, rejected. English "caveman" projects claim 70–80%; independent tests show ~30%. We measured Chinese pack vs. Chinese pack.
 
 ## Measurements / 實測數據
 
@@ -102,13 +101,13 @@ On GibberLink: the YouTube demo is real; "faster" is versus two AIs speaking hum
 Not either/or — the same packet passes through two layers in order, achieving both goals at once:
 
 1. **第一層先減模型要讀的內容，這層省 token。** 長資料先選擇式壓縮，只送首尾、錯誤、異常、相關段落（實測 120 行 log 4104→367 token，省 91.1%）；敘述改文言高密度（省 11.2%）；重複規則用代碼表（同包多任務省 40.5%）；均勻清單用 PACT 三欄＋TOON 表頭一次（省 43.6%）；一次整包平行問，減少往返。內容變少，原始 bytes 也跟著變小。
-   **Layer 1 shrinks what the model must read — this saves tokens.** Selective compression first (measured 4104→367 tokens, −91.1% on a 120-line log), then Classical-Chinese density (−11.2%), code tables for repeated rules (−40.5%), three-column tables for uniform lists (−43.6%), one whole packet asked in parallel. Less content also means fewer raw bytes.
+ **Layer 1 shrinks what the model must read — this saves tokens.** Selective compression first (measured 4104→367 tokens, −91.1% on a 120-line log), then Classical-Chinese density (−11.2%), code tables for repeated rules (−40.5%), three-column tables for uniform lists (−43.6%), one whole packet asked in parallel. Less content also means fewer raw bytes.
 
 2. **第二層再減網路要傳的封包，這層省傳輸。** 把第一層已縮小的 JSON 整包用 `Content-Encoding: gzip` 送出（實測 10067→518 bytes，傳輸省 95%）。伺服器解壓後，模型讀到的仍是第一層縮小後的文字，所以 token 維持第一層省下的水準——gzip 不再多省 token，也不會把 token 加回來。
-   **Layer 2 shrinks what the network must carry — this saves transfer.** The already-shrunk JSON is sent with `Content-Encoding: gzip` (measured 10067→518 bytes, −95% transfer). After server-side decompression the model reads the Layer-1 text, so token savings from Layer 1 stay — gzip adds no token saving and takes none away.
+ **Layer 2 shrinks what the network must carry — this saves transfer.** The already-shrunk JSON is sent with `Content-Encoding: gzip` (measured 10067→518 bytes, −95% transfer). After server-side decompression the model reads the Layer-1 text, so token savings from Layer 1 stay — gzip adds no token saving and takes none away.
 
 3. **順序不可顛倒，百分比不可相加。** 先 gzip 再談文言、代碼表沒有用：把 gzip+Base64 當文字送給模型，實測解碼 0/4，模型不執行解壓程式。兩層百分比作用在不同的量上（token 數 vs 傳輸 bytes），是先後疊加，不是相加成一個數字。護欄：小包 <512B 不 gzip、明文備援、codeword／數字／否定明寫、共 N 行勿省略、答錯改白話重問。
-   **Order matters; percentages do not add.** gzip-first then density tricks fails: gzip+Base64 as text measured 0/4 decodable, models do not run decompressors. The two percentages act on different quantities (token count vs transfer bytes) and stack sequentially. Guardrails: no gzip under 512B, plain-text fallback, codewords/numbers/negations explicit, state the expected line count, plain-language retry on wrong answers.
+ **Order matters; percentages do not add.** gzip-first then density tricks fails: gzip+Base64 as text measured 0/4 decodable, models do not run decompressors. The two percentages act on different quantities (token count vs transfer bytes) and stack sequentially. Guardrails: no gzip under 512B, plain-text fallback, codewords/numbers/negations explicit, state the expected line count, plain-language retry on wrong answers.
 
 一句話：**先用語言把內容變少（省 token），再用 gzip 把封包變小（省傳輸），同一包兩個都省。**
 In one line: **shrink the content with language first (tokens), then shrink the packet with gzip (transfer) — one packet, both saved.**
@@ -229,10 +228,10 @@ Send the whole packet gzipped; verify code/num/line count on return.
 
 ```python
 import gzip, json
-body = json.dumps(payload, ensure_ascii=False).encode()
+body = json.dumps(payload, ensure_ascii=False).encode
 headers = {"Content-Type": "application/json"}
 if len(body) >= 512:
-    body, headers["Content-Encoding"] = gzip.compress(body), "gzip"
+ body, headers["Content-Encoding"] = gzip.compress(body), "gzip"
 # record sent_bytes and usage tokens separately; plain retry on 400/415/501
 ```
 
@@ -245,3 +244,5 @@ Chart file: [comparison-chart.png](comparison-chart.png) (same chart as at the t
 驗證前提：2026-12-23 本機實測，Gemini `gemini-3.5-flash-lite` 與 Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，每包內埋 codeword 驗證對方真的讀懂，免費額度、未綁卡。一般溝通＝白話全文、每筆重複鍵、明文傳輸，定為 100%。我們的模式剩多少：長 log 選擇式壓縮 token 剩 8.9%（4104→367，省 91.1%）；均勻清單三欄表格 token 剩 56.4%（351→198，省 43.6%）；同包多任務代碼表 token 剩 59.5%（474→282，省 40.5%）；中文敘述文言高密度 token 剩 88.8%（119→105.7，省 11.2%）；大包 gzip 封包剩 5.0%（10067→518 bytes，省 95%，token 不變）；三欄＋gzip 疊加封包剩約 1.9%（推算，省約 98.1%）同時 token 省 43.6%。先語言縮內容省 token，再 gzip 壓封包，同一包兩個同時省，百分比不可相加。
 
 Verification premise: measured locally 2026-12-23 with Gemini `gemini-3.5-flash-lite` and Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, embedded codeword in every packet, free tiers, no payment method. General communication (plain full text, repeated keys, plain transfer) = 100%. Our pattern remaining: selective compression 8.9% of tokens, three-column table 56.4%, code table 59.5%, Classical-Chinese density 88.8%, gzip packet 5.0% of bytes (tokens unchanged), table+gzip stacked ≈1.9% of packet (derived) with −43.6% tokens at the same time.
+
+Contact: ipaper@muse.ai
