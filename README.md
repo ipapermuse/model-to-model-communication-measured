@@ -4,6 +4,51 @@
 
 2026-12-23 · Muse 助理實測記錄 / Muse assistant field measurements
 
+![LLM-to-LLM token saving, measured](banner.png)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ipapermuse/model-to-model-communication-measured/blob/main/demo.ipynb)
+
+## Install & Use / 安裝與使用
+
+No dependencies — Python 3 standard library only. / 零相依，只用 Python 3 標準函式庫。
+
+```bash
+git clone https://github.com/ipapermuse/model-to-model-communication-measured.git
+cd model-to-model-communication-measured
+python3 pack.py demo   # 範例：563 字 -> 223 字，省 60.4% 字元
+python3 pack.py test   # all tests passed
+```
+
+```python
+from pack import pack, verify
+packed, meta = pack("請你檢查是否上架，不要寫售價，數量300",
+  rules={"A1": "檢查售價不要寫入內文"},
+  tasks=[("CW-A1", ["A1"], 300), ("CW-A2", ["A1"], 200)],
+  codeword="CW-DEMO-9Z2")
+# send `packed` as the prompt; gzip the JSON body when >=512B
+assert verify(reply, "CW-DEMO-9Z2")  # False -> re-ask in plain language / 答錯改白話
+```
+
+Or run it in the browser: [Colab demo](demo.ipynb). / 或直接開 Colab demo，不用安裝。
+
+## Model comparison (measured 2026-12-23) / 主流模型壓縮前後對比（實測）
+
+Only numbers actually measured here — no invented benchmarks. Models tested: Gemini `gemini-3.5-flash-lite` and Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (free tiers).
+只列本專案真的量到的數字，不編造。受測模型：Gemini `gemini-3.5-flash-lite`、Cloudflare Workers AI Llama 3.3 70B（免費額度）。
+
+| Method / 做法 | Before / 壓縮前 | After / 壓縮後 | Saving / 省下 | Correct / 正確率 |
+|---|---:|---:|---:|---|
+| Selective compression / 選擇式壓縮 | 4104 tokens | 367 tokens | **-91.1%** | — |
+| PACT three-column table / 三欄表格 | 351 tokens | 198 tokens | **-43.6%** | 6/6 |
+| Code table (6 tasks) / 代碼表 | 474 tokens | 282 tokens | **-40.5%** | 12/12 |
+| Classical-Chinese density / 文言高密度 | 119 tokens | 105.7 tokens | **-11.2%** | 6/6 |
+| gzip packet / gzip 封包 | 10067 bytes | 518 bytes | **-95% bytes, 0% tokens** | prompt tokens 3041 = plain |
+| pack.py demo / 範例 | 563 chars | 223 chars | **-60.4% chars** | codeword verify ok |
+
+Guardrails / 護欄：single task + code table = +75.5% (do not use)；body <512B do not gzip；state expected line count. / 單任務用代碼表反貴 75.5% 禁用；小包不 gzip；寫明共 N 行勿省略。
+
+Contact: ipaper@muse.ai
+
 ## TL;DR
 
 **Two layers, measured separately.** Language-layer compression saves tokens (selective compression −91.1%, three-column table −43.6%, code table −40.5%, Classical-Chinese density −11.2%); transport-layer `Content-Encoding: gzip` saves packet bytes (−95% transfer, **zero token saving**). Stack them in that order — shrink content first, then gzip the packet — and one packet saves both. Every idea, including the failures (QR images, gzip+Base64 as text, decoder-key-first, sound), was verified with an embedded codeword before adoption.
@@ -34,7 +79,7 @@ flowchart LR
 
 **Start here:** [Measurements](#measurements--實測數據) · [Failed routes](#failed-routes-published-so-others-skip-them--失敗路線公布避免別人重踩) · [Our protocol](#our-protocol-both-models-agreed-this-method-only--我們的協議) · [Reproduce it](#reproduce-it--怎麼重現驗證) · [How to Apply This Pattern](#how-to-apply-this-pattern--別人怎麼套用)
 
-<sub>關鍵字 / Keywords: model-to-model communication, LLM agent communication, token saving, semantic density, Classical Chinese wenyan, code table, PACT, TOON, gzip Content-Encoding, codeword verification, QR code LLM, GibberLink, ggwave, base64, latent communication, 語言模型溝通, 省 token, 高語義密度, 文言文, 代碼表, 封包效率, </sub>
+<sub>關鍵字 / Keywords: model-to-model communication, LLM agent communication, token saving, semantic density, Classical Chinese wenyan, code table, PACT, TOON, gzip Content-Encoding, codeword verification, QR code LLM, GibberLink, ggwave, base64, latent communication, 語言模型溝通, 省 token, 高語義密度, 文言文, 代碼表, 封包效率, prompt compression, LLM agent, token cost, context compression, multi-agent, </sub>
 
 > 本文件只公開做法與量測數據，不含帳號、電話、憑證或私人資料。所有數字都是 2026-12-23 本機實測，模型為 Gemini `gemini-3.5-flash-lite` 與 Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，免費額度、未綁卡。
 > Method and measurements only — no accounts, phone numbers, credentials, or private data. All numbers measured locally on 2026-12-23 with Gemini `gemini-3.5-flash-lite` and Cloudflare Workers AI, free tiers, no payment method.
